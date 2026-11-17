@@ -1,13 +1,21 @@
 package com.example.booklibrary.ui.screens.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.booklibrary.data.repository.SampleBooks
 import com.example.booklibrary.ui.components.MenuButton
 import com.example.booklibrary.ui.components.ScreenScaffold
 
@@ -30,14 +38,64 @@ fun StaffDashboardScreen(
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            text = "Kelola buku dan permintaan peminjaman. ",
+            text = "Kelola buku dan permintaan peminjaman.",
             style = MaterialTheme.typography.bodyMedium
         )
-        Spacer (modifier = Modifier.height(24.dp))
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Angka peminjaman dan permintaan masih 0, diisi nyata di Tahap 5.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SummaryCard(
+                label = "Total Buku",
+                value = SampleBooks.all.size.toString(),
+                modifier = Modifier.weight(1f)
+            )
+            SummaryCard(
+                label = "Dipinjam",
+                value = "0",
+                modifier = Modifier.weight(1f)
+            )
+            SummaryCard(
+                label = "Permintaan",
+                value = "0",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         MenuButton(text = "Kelola Buku", onClick = onOpenManageBooks)
         MenuButton(text = "Permintaan Peminjaman", onClick = onOpenBorrowing)
         MenuButton(text = "Lihat Katalog", onClick = onOpenCatalog)
+    }
+}
 
+@Composable
+private fun SummaryCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
     }
 }

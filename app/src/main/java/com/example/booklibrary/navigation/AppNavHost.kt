@@ -31,6 +31,7 @@ fun AppNavHost(
     val authState by authViewModel.uiState.collectAsState()
     val userName = authState.currentUser?.fullName ?: ""
 
+    // Logout: bersihkan data login dan hapus seluruh back stack
     val logout: () -> Unit = {
         authViewModel.logout()
         navController.navigate(Routes.LOGIN) {
@@ -64,7 +65,7 @@ fun AppNavHost(
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                onOpenSampleDetail = { navController.navigate(Routes.bookDetail(1)) },
+                onOpenDetail = { bookId -> navController.navigate(Routes.bookDetail(bookId)) },
                 onLogout = logout
             )
         }
