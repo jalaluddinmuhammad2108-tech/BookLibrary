@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.booklibrary.model.BorrowStatus
 import com.example.booklibrary.model.UserRole
 import com.example.booklibrary.ui.screens.admin.ManageBooksScreen
 import com.example.booklibrary.ui.screens.auth.LoginScreen
@@ -21,15 +22,25 @@ import com.example.booklibrary.ui.screens.detail.BookDetailScreen
 import com.example.booklibrary.ui.screens.home.StaffDashboardScreen
 import com.example.booklibrary.ui.screens.home.StudentDashboardScreen
 import com.example.booklibrary.viewmodel.AuthViewModel
+import com.example.booklibrary.viewmodel.BookViewModel
+import com.example.booklibrary.viewmodel.BorrowingViewModel
 
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    authViewModel: AuthViewModel = viewModel()
+    authViewModel: AuthViewModel = viewModel(),
+    bookViewModel: BookViewModel = viewModel(),
+    borrowingViewModel: BorrowingViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
-    val userName = authState.currentUser?.fullName ?: ""
+    val bookState by bookViewModel.uiState.collectAsState()
+    val borrowings by borrowingViewModel.borrowings.collectAsState()
+
+    val currentUser = authState.currentUser
+    val userName = currentUser?.fullName ?: ""
+    val pendingCount = borrowings.count { it.status == BorrowStatus.MENUNGGU }
+    val activeCount = borrowings.count { it.status == BorrowStatus.DISETUJUI }
 
     // Logout: bersihkan data login dan hapus seluruh back stack
     val logout: () -> Unit = {
@@ -62,6 +73,7 @@ fun AppNavHost(
         composable(Routes.STUDENT_HOME) {
             StudentDashboardScreen(
                 userName = userName,
+                bookViewModel = bookViewModel,
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
@@ -73,6 +85,9 @@ fun AppNavHost(
         composable(Routes.STAFF_HOME) {
             StaffDashboardScreen(
                 userName = userName,
+                totalBooks = bookState.totalBooks,
+                activeCount = activeCount,
+                pendingCount = pendingCount,
                 onOpenManageBooks = { navController.navigate(Routes.MANAGE_BOOKS) },
                 onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
@@ -82,6 +97,7 @@ fun AppNavHost(
 
         composable(Routes.CATALOG) {
             CatalogScreen(
+                bookViewModel = bookViewModel,
                 onBack = { navController.popBackStack() },
                 onOpenDetail = { bookId -> navController.navigate(Routes.bookDetail(bookId)) }
             )
@@ -94,16 +110,27 @@ fun AppNavHost(
             val bookId = backStackEntry.arguments?.getInt(Routes.BOOK_ID_ARG) ?: 0
             BookDetailScreen(
                 bookId = bookId,
+                user = currentUser,
+                bookViewModel = bookViewModel,
+                borrowingViewModel = borrowingViewModel,
                 onBack = { navController.popBackStack() }
             )
         }
 
         composable(Routes.BORROWING) {
-            BorrowingScreen(onBack = { navController.popBackStack() })
+            BorrowingScreen(
+                user = currentUser,
+                borrowingViewModel = borrowingViewModel,
+                onBack = { navController.popBackStack() }
+            )
         }
 
         composable(Routes.HISTORY) {
-            HistoryScreen(onBack = { navController.popBackStack() })
+            HistoryScreen(
+                user = currentUser,
+                borrowingViewModel = borrowingViewModel,
+                onBack = { navController.popBackStack() }
+            )
         }
 
         composable(Routes.MANAGE_BOOKS) {

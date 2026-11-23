@@ -17,51 +17,36 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.booklibrary.model.Book
-
-private const val ALL_CATEGORIES = "Semua"
+import com.example.booklibrary.viewmodel.BookUiState
 
 @Composable
 fun BookBrowser(
-    books: List<Book>,
+    state: BookUiState,
+    onQueryChange: (String) -> Unit,
+    onCategorySelected: (String) -> Unit,
     onBookClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     heading: String? = null
-){
-    var query by rememberSaveable{mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf(ALL_CATEGORIES) }
-    val categories = remember(books){
-        listOf(ALL_CATEGORIES) + books.map { it.category }.distinct()
-    }
-    val filteredBooks = books.filter { book ->
-        val matchCategory = selectedCategory == ALL_CATEGORIES || book.category == selectedCategory
-        val matchQuery = query.isBlank() ||
-                book.title.contains(query, ignoreCase = true) ||
-                book.author.contains(query, ignoreCase = true)
-        matchCategory && matchQuery
-    }
-    Column(modifier = Modifier) {
+) {
+    Column(modifier = modifier) {
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
+            value = state.query,
+            onValueChange = onQueryChange,
             placeholder = { Text("Cari judul atau penulis") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
         Spacer(modifier = Modifier.height(8.dp))
+
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(categories) { category ->
+            items(state.categories) { category ->
                 FilterChip(
-                    selected = category == selectedCategory,
-                    onClick = { selectedCategory = category },
+                    selected = category == state.selectedCategory,
+                    onClick = { onCategorySelected(category) },
                     label = { Text(category) }
                 )
             }
@@ -77,7 +62,7 @@ fun BookBrowser(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        if (filteredBooks.isEmpty()) {
+        if (state.books.isEmpty()) {
             Text(
                 text = "Buku tidak ditemukan.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -88,11 +73,10 @@ fun BookBrowser(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(filteredBooks, key = { it.id }) { book ->
+                items(state.books, key = { it.id }) { book ->
                     BookCard(book = book, onClick = { onBookClick(book.id) })
                 }
             }
         }
-
     }
 }

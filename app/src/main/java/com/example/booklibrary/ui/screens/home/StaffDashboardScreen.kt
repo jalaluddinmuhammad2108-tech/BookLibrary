@@ -15,13 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.booklibrary.data.repository.SampleBooks
 import com.example.booklibrary.ui.components.MenuButton
 import com.example.booklibrary.ui.components.ScreenScaffold
 
 @Composable
 fun StaffDashboardScreen(
     userName: String,
+    totalBooks: Int,
+    activeCount: Int,
+    pendingCount: Int,
     onOpenManageBooks: () -> Unit,
     onOpenBorrowing: () -> Unit,
     onOpenCatalog: () -> Unit,
@@ -44,24 +46,23 @@ fun StaffDashboardScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Angka peminjaman dan permintaan masih 0, diisi nyata di Tahap 5.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SummaryCard(
                 label = "Total Buku",
-                value = SampleBooks.all.size.toString(),
+                value = totalBooks.toString(),
                 modifier = Modifier.weight(1f)
             )
             SummaryCard(
                 label = "Dipinjam",
-                value = "0",
+                value = activeCount.toString(),
                 modifier = Modifier.weight(1f)
             )
             SummaryCard(
                 label = "Permintaan",
-                value = "0",
+                value = pendingCount.toString(),
                 modifier = Modifier.weight(1f)
             )
         }

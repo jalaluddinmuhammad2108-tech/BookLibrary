@@ -21,18 +21,18 @@ fun BookCard(
     book: Book,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
-){
+) {
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-    ){
-        Row(modifier = Modifier.padding(12.dp)){
+    ) {
+        Row(modifier = Modifier.padding(12.dp)) {
             BookCover(book = book)
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)){
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = book.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -44,15 +44,15 @@ fun BookCard(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text= book.category,
+                    text = book.category,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.padding(top = 4.dp))
                 Text(
-                    text = if (book.isAvailable)"Tersedia (${book.stock})" else "Stock habis",
+                    text = if (book.isAvailable) "Tersedia (${book.stock})" else "Stok habis",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (book.isAvailable){
+                    color = if (book.isAvailable) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.error

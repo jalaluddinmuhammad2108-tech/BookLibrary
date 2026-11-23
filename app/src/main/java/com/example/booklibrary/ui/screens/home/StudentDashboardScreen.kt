@@ -6,22 +6,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.booklibrary.data.repository.SampleBooks
 import com.example.booklibrary.ui.components.BookBrowser
 import com.example.booklibrary.ui.components.ScreenScaffold
 import com.example.booklibrary.ui.components.StudentBottomBar
+import com.example.booklibrary.viewmodel.BookViewModel
 
 @Composable
 fun StudentDashboardScreen(
     userName: String,
+    bookViewModel: BookViewModel,
     onOpenCatalog: () -> Unit,
     onOpenBorrowing: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDetail: (Int) -> Unit,
     onLogout: () -> Unit
 ) {
+    val bookState by bookViewModel.uiState.collectAsState()
+
     ScreenScaffold(
         title = "BookLibrary",
         actions = {
@@ -47,7 +52,9 @@ fun StudentDashboardScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         BookBrowser(
-            books = SampleBooks.all,
+            state = bookState,
+            onQueryChange = bookViewModel::onQueryChange,
+            onCategorySelected = bookViewModel::onCategorySelected,
             onBookClick = onOpenDetail,
             heading = "Buku Populer",
             modifier = Modifier.weight(1f)
