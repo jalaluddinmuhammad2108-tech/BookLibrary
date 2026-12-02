@@ -30,6 +30,7 @@ fun BorrowingCard(
         BorrowStatus.MENUNGGU -> MaterialTheme.colorScheme.tertiary
         BorrowStatus.DISETUJUI -> MaterialTheme.colorScheme.primary
         BorrowStatus.DITOLAK -> MaterialTheme.colorScheme.error
+        BorrowStatus.DIKEMBALIKAN -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(modifier = modifier.fillMaxWidth()) {
@@ -45,10 +46,17 @@ fun BorrowingCard(
                 )
             }
             Text(
-                text = formatDate(borrowing.requestedAt),
+                text = "Diajukan: ${formatDate(borrowing.requestedAt)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            borrowing.returnedAt?.let {
+                Text(
+                    text = "Dikembalikan: ${formatDate(it)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = borrowing.status.label,

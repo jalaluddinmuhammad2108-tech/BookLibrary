@@ -1,85 +1,103 @@
 package com.example.booklibrary.data.repository
 
+import androidx.room.withTransaction
+import com.example.booklibrary.data.dao.BookDao
+import com.example.booklibrary.data.dao.BorrowingDao
+import com.example.booklibrary.data.entity.BorrowingEntity
+import com.example.booklibrary.data.local.AppDatabase
 import com.example.booklibrary.model.ActionResult
 import com.example.booklibrary.model.BorrowStatus
 import com.example.booklibrary.model.Borrowing
 import com.example.booklibrary.model.User
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class BorrowingRepository(
-    private val bookRepository: BookRepository
+    private val database: AppDatabase,
+    private val bookDao: BookDao,
+    private val borrowingDao: BorrowingDao
 ) {
-    private val _borrowings = MutableStateFlow<List<Borrowing>>(emptyList())
-    val borrowings: StateFlow<List<Borrowing>> = _borrowings.asStateFlow()
+    val borrowings: Flow<List<Borrowing>> =
+        borrowingDao.observeAll().map { list -> list.map { it.toModel() } }
 
-    private var nextId = 1
+    suspend fun requestBorrow(bookId: Int, user: User): ActionResult =
+        database.withTransaction {
+            val book = bookDao.getById(bookId)
+                ?: return@withTransaction ActionResult(false, "Buku tidak ditemukan.")
 
-    fun requestBorrow(bookId: Int, user: User): ActionResult {
-        val book = bookRepository.findById(bookId)
-            ?: return ActionResult(false, "Buku tidak ditemukan.")
+            if (book.stock <= 0) {
+                return@withTransaction ActionResult(false, "Stok buku habis, tidak dapat dipinjam.")
+            }
 
-        if (!book.isAvailable) {
-            return ActionResult(false, "Stok buku habis, tidak dapat dipinjam.")
+            if (borrowingDao.countOpenRequests(bookId, user.username) > 0) {
+                return@withTransaction ActionResult(
+                    false,
+                    "Anda sudah mengajukan atau sedang meminjam buku ini."
+                )
+            }
+
+            borrowingDao.insert(
+                BorrowingEntity(
+                    bookId = book.id,
+                    bookTitle = book.title,
+                    borrowerUsername = user.username,
+                    borrowerName = user.fullName,
+                    status = BorrowStatus.MENUNGGU,
+                    requestedAt = System.currentTimeMillis()
+                )
+            )
+            ActionResult(true, "Permintaan peminjaman dikirim. Menunggu persetujuan petugas.")
         }
 
-        val alreadyRequested = _borrowings.value.any {
-            it.bookId == bookId &&
-                    it.borrowerUsername == user.username &&
-                    (it.status == BorrowStatus.MENUNGGU || it.status == BorrowStatus.DISETUJUI)
-        }
-        if (alreadyRequested) {
-            return ActionResult(false, "Anda sudah mengajukan atau sedang meminjam buku ini.")
-        }
+    suspend fun approve(id: Int): ActionResult =
+        database.withTransaction {
+            val borrowing = borrowingDao.getById(id)
+                ?: return@withTransaction ActionResult(false, "Permintaan tidak ditemukan.")
 
-        val borrowing = Borrowing(
-            id = nextId++,
-            bookId = book.id,
-            bookTitle = book.title,
-            borrowerUsername = user.username,
-            borrowerName = user.fullName,
-            status = BorrowStatus.MENUNGGU,
-            requestedAt = System.currentTimeMillis()
-        )
-        _borrowings.update { listOf(borrowing) + it }
-        return ActionResult(true, "Permintaan peminjaman dikirim. Menunggu persetujuan petugas.")
-    }
+            if (borrowing.status != BorrowStatus.MENUNGGU) {
+                return@withTransaction ActionResult(false, "Permintaan ini sudah diproses.")
+            }
 
-    fun approve(id: Int): ActionResult {
-        val borrowing = _borrowings.value.firstOrNull { it.id == id }
-            ?: return ActionResult(false, "Permintaan tidak ditemukan.")
+            if (bookDao.decreaseStock(borrowing.bookId) == 0) {
+                return@withTransaction ActionResult(
+                    false,
+                    "Stok habis, permintaan tidak dapat disetujui."
+                )
+            }
 
-        if (borrowing.status != BorrowStatus.MENUNGGU) {
-            return ActionResult(false, "Permintaan ini sudah diproses.")
+            borrowingDao.update(borrowing.copy(status = BorrowStatus.DISETUJUI))
+            ActionResult(true, "Permintaan disetujui. Stok buku berkurang 1.")
         }
 
-        // Validasi stok dilakukan lagi di sini, karena beberapa permintaan
-        // untuk buku yang sama bisa menunggu bersamaan.
-        if (!bookRepository.decreaseStock(borrowing.bookId)) {
-            return ActionResult(false, "Stok habis, permintaan tidak dapat disetujui.")
+    suspend fun reject(id: Int): ActionResult =
+        database.withTransaction {
+            val borrowing = borrowingDao.getById(id)
+                ?: return@withTransaction ActionResult(false, "Permintaan tidak ditemukan.")
+
+            if (borrowing.status != BorrowStatus.MENUNGGU) {
+                return@withTransaction ActionResult(false, "Permintaan ini sudah diproses.")
+            }
+
+            borrowingDao.update(borrowing.copy(status = BorrowStatus.DITOLAK))
+            ActionResult(true, "Permintaan ditolak.")
         }
 
-        updateStatus(id, BorrowStatus.DISETUJUI)
-        return ActionResult(true, "Permintaan disetujui. Stok buku berkurang 1.")
-    }
+    suspend fun returnBook(id: Int): ActionResult =
+        database.withTransaction {
+            val borrowing = borrowingDao.getById(id)
+                ?: return@withTransaction ActionResult(false, "Peminjaman tidak ditemukan.")
 
-    fun reject(id: Int): ActionResult {
-        val borrowing = _borrowings.value.firstOrNull { it.id == id }
-            ?: return ActionResult(false, "Permintaan tidak ditemukan.")
+            if (borrowing.status != BorrowStatus.DISETUJUI) {
+                return@withTransaction ActionResult(false, "Buku ini tidak sedang dipinjam.")
+            }
 
-        if (borrowing.status != BorrowStatus.MENUNGGU) {
-            return ActionResult(false, "Permintaan ini sudah diproses.")
+            bookDao.increaseStock(borrowing.bookId)
+            borrowingDao.update(
+                borrowing.copy(
+                    status = BorrowStatus.DIKEMBALIKAN,
+                    returnedAt = System.currentTimeMillis()
+                )
+            )
+            ActionResult(true, "Buku dikembalikan. Stok buku bertambah 1.")
         }
-
-        updateStatus(id, BorrowStatus.DITOLAK)
-        return ActionResult(true, "Permintaan ditolak.")
-    }
-
-    private fun updateStatus(id: Int, status: BorrowStatus) {
-        _borrowings.update { list ->
-            list.map { if (it.id == id) it.copy(status = status) else it }
-        }
-    }
 }

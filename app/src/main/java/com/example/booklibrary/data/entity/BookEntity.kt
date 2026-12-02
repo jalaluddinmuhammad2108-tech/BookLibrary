@@ -1,0 +1,26 @@
+package com.example.booklibrary.data.entity
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.example.booklibrary.model.Book
+
+@Entity(tableName = "books")
+data class BookEntity(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val title: String,
+    val author: String,
+    val category: String,
+    val description: String,
+    val coverColor: Long,
+    val stock: Int
+) {
+    fun toModel() = Book(
+        id = id,
+        title = title,
+        author = author,
+        category = category,
+        description = description,
+        coverColor = coverColor,
+        stock = stock
+    )
+}

@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 const val ALL_CATEGORIES = "Semua"
@@ -63,8 +62,5 @@ class BookViewModel(
         selectedCategory.value = category
     }
 
-    fun getBook(id: Int): Book? = repository.findById(id)
-
-    fun observeBook(id: Int): Flow<Book?> =
-        repository.books.map { list -> list.firstOrNull { it.id == id } }
+    fun observeBook(id: Int): Flow<Book?> = repository.observeBook(id)
 }

@@ -7,5 +7,6 @@ data class Borrowing(
     val borrowerUsername: String,
     val borrowerName: String,
     val status: BorrowStatus,
-    val requestedAt: Long
+    val requestedAt: Long,
+    val returnedAt: Long? = null
 )

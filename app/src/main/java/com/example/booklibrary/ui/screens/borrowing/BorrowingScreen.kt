@@ -71,12 +71,12 @@ fun BorrowingScreen(
                             modifier = Modifier.padding(top = 8.dp)
                         ) {
                             Button(onClick = {
-                                message = borrowingViewModel.approve(borrowing.id).message
+                                borrowingViewModel.approve(borrowing.id) { message = it.message }
                             }) {
                                 Text("Setujui")
                             }
                             OutlinedButton(onClick = {
-                                message = borrowingViewModel.reject(borrowing.id).message
+                                borrowingViewModel.reject(borrowing.id) { message = it.message }
                             }) {
                                 Text("Tolak")
                             }
@@ -95,12 +95,22 @@ fun BorrowingScreen(
                     item { Text("Belum ada peminjaman aktif.") }
                 }
                 items(active, key = { it.id }) { borrowing ->
-                    BorrowingCard(borrowing = borrowing, showBorrower = true)
+                    BorrowingCard(borrowing = borrowing, showBorrower = true) {
+                        Button(
+                            onClick = {
+                                borrowingViewModel.returnBook(borrowing.id) { message = it.message }
+                            },
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            Text("Tandai Dikembalikan")
+                        }
+                    }
                 }
             }
         } else {
             val mine = borrowings.filter {
-                it.borrowerUsername == user?.username && it.status != BorrowStatus.DITOLAK
+                it.borrowerUsername == user?.username &&
+                        (it.status == BorrowStatus.MENUNGGU || it.status == BorrowStatus.DISETUJUI)
             }
 
             if (mine.isEmpty()) {
