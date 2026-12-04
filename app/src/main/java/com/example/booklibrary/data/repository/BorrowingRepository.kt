@@ -11,7 +11,6 @@ import com.example.booklibrary.model.Borrowing
 import com.example.booklibrary.model.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-
 class BorrowingRepository(
     private val database: AppDatabase,
     private val bookDao: BookDao,

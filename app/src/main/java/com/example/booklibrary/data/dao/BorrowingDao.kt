@@ -16,14 +16,11 @@ interface BorrowingDao {
     @Query("SELECT * FROM borrowings WHERE id = :id")
     suspend fun getById(id: Int): BorrowingEntity?
 
-    // Nilai status ditulis sama dengan nama enum BorrowStatus.
-    // Jika nama enum diubah, query ini harus ikut diubah.
-    @Query(
-        "SELECT COUNT(*) FROM borrowings " +
-                "WHERE bookId = :bookId AND borrowerUsername = :username " +
-                "AND status IN ('MENUNGGU', 'DISETUJUI')"
-    )
+    @Query("SELECT COUNT(*) FROM borrowings WHERE bookId = :bookId AND borrowerUsername = :username AND status IN ('MENUNGGU', 'DISETUJUI')")
     suspend fun countOpenRequests(bookId: Int, username: String): Int
+
+    @Query("SELECT COUNT(*) FROM borrowings WHERE bookId = :bookId AND status IN ('MENUNGGU', 'DISETUJUI')")
+    suspend fun countOpenByBook(bookId: Int): Int
 
     @Insert
     suspend fun insert(borrowing: BorrowingEntity): Long

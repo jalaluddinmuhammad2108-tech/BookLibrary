@@ -8,6 +8,7 @@ data class Book(
     val description: String,
     val coverColor: Long,
     val stock: Int,
-){
+    val coverPath: String? = null
+) {
     val isAvailable: Boolean get() = stock > 0
 }

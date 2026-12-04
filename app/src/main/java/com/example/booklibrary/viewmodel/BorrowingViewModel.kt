@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
 class BorrowingViewModel(
     private val repository: BorrowingRepository = AppContainer.borrowingRepository
 ) : ViewModel() {

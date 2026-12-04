@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +27,9 @@ fun StaffDashboardScreen(
     activeCount: Int,
     pendingCount: Int,
     onOpenManageBooks: () -> Unit,
+    onOpenManageCategories: () -> Unit,
     onOpenBorrowing: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenCatalog: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -35,43 +39,53 @@ fun StaffDashboardScreen(
             TextButton(onClick = onLogout) { Text("Keluar") }
         }
     ) {
-        Text(
-            text = "Halo, $userName!",
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Text(
-            text = "Kelola buku dan permintaan peminjaman.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // Menu ditambah satu, jadi isi dibuat bisa digulir agar tetap muat di layar kecil.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
         ) {
-            SummaryCard(
-                label = "Total Buku",
-                value = totalBooks.toString(),
-                modifier = Modifier.weight(1f)
+            Text(
+                text = "Halo, $userName!",
+                style = MaterialTheme.typography.headlineSmall
             )
-            SummaryCard(
-                label = "Dipinjam",
-                value = activeCount.toString(),
-                modifier = Modifier.weight(1f)
+            Text(
+                text = "Kelola buku dan permintaan peminjaman.",
+                style = MaterialTheme.typography.bodyMedium
             )
-            SummaryCard(
-                label = "Permintaan",
-                value = pendingCount.toString(),
-                modifier = Modifier.weight(1f)
-            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SummaryCard(
+                    label = "Total Buku",
+                    value = totalBooks.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+                SummaryCard(
+                    label = "Dipinjam",
+                    value = activeCount.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+                SummaryCard(
+                    label = "Permintaan",
+                    value = pendingCount.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            MenuButton(text = "Kelola Buku", onClick = onOpenManageBooks)
+            MenuButton(text = "Kelola Kategori", onClick = onOpenManageCategories)
+            MenuButton(text = "Permintaan Peminjaman", onClick = onOpenBorrowing)
+            MenuButton(text = "Riwayat Peminjaman", onClick = onOpenHistory)
+            MenuButton(text = "Lihat Katalog", onClick = onOpenCatalog)
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        MenuButton(text = "Kelola Buku", onClick = onOpenManageBooks)
-        MenuButton(text = "Permintaan Peminjaman", onClick = onOpenBorrowing)
-        MenuButton(text = "Lihat Katalog", onClick = onOpenCatalog)
     }
 }
 

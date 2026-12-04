@@ -62,14 +62,11 @@ fun BookBrowser(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        if (state.books.isEmpty()) {
-            Text(
-                text = "Buku tidak ditemukan.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            LazyColumn(
+        when {
+            state.isLoading -> HintText("Memuat buku...")
+            state.totalBooks == 0 -> HintText("Belum ada buku di perpustakaan.")
+            state.books.isEmpty() -> HintText("Buku tidak ditemukan.")
+            else -> LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -79,4 +76,12 @@ fun BookBrowser(
             }
         }
     }
+}
+@Composable
+private fun HintText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

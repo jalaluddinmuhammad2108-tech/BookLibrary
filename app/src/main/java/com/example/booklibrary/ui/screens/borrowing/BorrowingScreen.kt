@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.booklibrary.model.ActionResult
 import com.example.booklibrary.model.BorrowStatus
 import com.example.booklibrary.model.User
 import com.example.booklibrary.model.UserRole
@@ -32,7 +33,13 @@ fun BorrowingScreen(
 ) {
     val borrowings by borrowingViewModel.borrowings.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
+    var messageIsSuccess by remember { mutableStateOf(true) }
     val isStaff = user?.role == UserRole.PETUGAS
+
+    val showResult: (ActionResult) -> Unit = { result ->
+        message = result.message
+        messageIsSuccess = result.success
+    }
 
     ScreenScaffold(
         title = if (isStaff) "Permintaan Peminjaman" else "Peminjaman Saya",
@@ -46,7 +53,11 @@ fun BorrowingScreen(
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (messageIsSuccess) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
@@ -71,12 +82,16 @@ fun BorrowingScreen(
                             modifier = Modifier.padding(top = 8.dp)
                         ) {
                             Button(onClick = {
-                                borrowingViewModel.approve(borrowing.id) { message = it.message }
+                                borrowingViewModel.approve(borrowing.id) { result ->
+                                    showResult(result)
+                                }
                             }) {
                                 Text("Setujui")
                             }
                             OutlinedButton(onClick = {
-                                borrowingViewModel.reject(borrowing.id) { message = it.message }
+                                borrowingViewModel.reject(borrowing.id) { result ->
+                                    showResult(result)
+                                }
                             }) {
                                 Text("Tolak")
                             }
@@ -98,7 +113,9 @@ fun BorrowingScreen(
                     BorrowingCard(borrowing = borrowing, showBorrower = true) {
                         Button(
                             onClick = {
-                                borrowingViewModel.returnBook(borrowing.id) { message = it.message }
+                                borrowingViewModel.returnBook(borrowing.id) { result ->
+                                    showResult(result)
+                                }
                             },
                             modifier = Modifier.padding(top = 8.dp)
                         ) {

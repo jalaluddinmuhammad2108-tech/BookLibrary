@@ -14,6 +14,7 @@ import androidx.navigation.navArgument
 import com.example.booklibrary.model.BorrowStatus
 import com.example.booklibrary.model.UserRole
 import com.example.booklibrary.ui.screens.admin.ManageBooksScreen
+import com.example.booklibrary.ui.screens.admin.ManageCategoriesScreen
 import com.example.booklibrary.ui.screens.auth.LoginScreen
 import com.example.booklibrary.ui.screens.borrowing.BorrowingScreen
 import com.example.booklibrary.ui.screens.borrowing.HistoryScreen
@@ -24,6 +25,8 @@ import com.example.booklibrary.ui.screens.home.StudentDashboardScreen
 import com.example.booklibrary.viewmodel.AuthViewModel
 import com.example.booklibrary.viewmodel.BookViewModel
 import com.example.booklibrary.viewmodel.BorrowingViewModel
+import com.example.booklibrary.viewmodel.ManageBooksViewModel
+import com.example.booklibrary.viewmodel.ManageCategoriesViewModel
 
 @Composable
 fun AppNavHost(
@@ -31,7 +34,8 @@ fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     authViewModel: AuthViewModel = viewModel(),
     bookViewModel: BookViewModel = viewModel(),
-    borrowingViewModel: BorrowingViewModel = viewModel()
+    borrowingViewModel: BorrowingViewModel = viewModel(),
+    manageBooksViewModel: ManageBooksViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val bookState by bookViewModel.uiState.collectAsState()
@@ -41,8 +45,6 @@ fun AppNavHost(
     val userName = currentUser?.fullName ?: ""
     val pendingCount = borrowings.count { it.status == BorrowStatus.MENUNGGU }
     val activeCount = borrowings.count { it.status == BorrowStatus.DISETUJUI }
-
-    // Logout: bersihkan data login dan hapus seluruh back stack
     val logout: () -> Unit = {
         authViewModel.logout()
         navController.navigate(Routes.LOGIN) {
@@ -71,9 +73,10 @@ fun AppNavHost(
         }
 
         composable(Routes.STUDENT_HOME) {
+            val homeBookViewModel: BookViewModel = viewModel()
             StudentDashboardScreen(
                 userName = userName,
-                bookViewModel = bookViewModel,
+                bookViewModel = homeBookViewModel,
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
@@ -89,15 +92,18 @@ fun AppNavHost(
                 activeCount = activeCount,
                 pendingCount = pendingCount,
                 onOpenManageBooks = { navController.navigate(Routes.MANAGE_BOOKS) },
+                onOpenManageCategories = { navController.navigate(Routes.MANAGE_CATEGORIES) },
                 onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
+                onOpenHistory = { navController.navigate(Routes.HISTORY) },
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onLogout = logout
             )
         }
 
         composable(Routes.CATALOG) {
+            val catalogBookViewModel: BookViewModel = viewModel()
             CatalogScreen(
-                bookViewModel = bookViewModel,
+                bookViewModel = catalogBookViewModel,
                 onBack = { navController.popBackStack() },
                 onOpenDetail = { bookId -> navController.navigate(Routes.bookDetail(bookId)) }
             )
@@ -134,7 +140,18 @@ fun AppNavHost(
         }
 
         composable(Routes.MANAGE_BOOKS) {
-            ManageBooksScreen(onBack = { navController.popBackStack() })
+            ManageBooksScreen(
+                viewModel = manageBooksViewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.MANAGE_CATEGORIES) {
+            val manageCategoriesViewModel: ManageCategoriesViewModel = viewModel()
+            ManageCategoriesScreen(
+                viewModel = manageCategoriesViewModel,
+                onBack = { navController.popBackStack() }
+            )
         }
     }
 }

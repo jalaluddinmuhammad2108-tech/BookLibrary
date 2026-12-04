@@ -19,7 +19,8 @@ data class BookUiState(
     val selectedCategory: String = ALL_CATEGORIES,
     val categories: List<String> = listOf(ALL_CATEGORIES),
     val books: List<Book> = emptyList(),
-    val totalBooks: Int = 0
+    val totalBooks: Int = 0,
+    val isLoading: Boolean = true
 )
 
 class BookViewModel(
@@ -28,7 +29,6 @@ class BookViewModel(
 
     private val query = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow(ALL_CATEGORIES)
-
     val uiState: StateFlow<BookUiState> = combine(
         repository.books,
         query,
@@ -46,21 +46,19 @@ class BookViewModel(
             selectedCategory = category,
             categories = listOf(ALL_CATEGORIES) + allBooks.map { it.category }.distinct(),
             books = filtered,
-            totalBooks = allBooks.size
+            totalBooks = allBooks.size,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = BookUiState()
     )
-
     fun onQueryChange(value: String) {
         query.value = value
     }
-
     fun onCategorySelected(category: String) {
         selectedCategory.value = category
     }
-
     fun observeBook(id: Int): Flow<Book?> = repository.observeBook(id)
 }
