@@ -12,10 +12,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.booklibrary.model.BorrowStatus
+import com.example.booklibrary.model.MembershipStatus
 import com.example.booklibrary.model.UserRole
 import com.example.booklibrary.ui.screens.admin.ManageBooksScreen
 import com.example.booklibrary.ui.screens.admin.ManageCategoriesScreen
+import com.example.booklibrary.ui.screens.admin.VerifyMembersScreen
 import com.example.booklibrary.ui.screens.auth.LoginScreen
+import com.example.booklibrary.ui.screens.auth.RegisterScreen
 import com.example.booklibrary.ui.screens.borrowing.BorrowingScreen
 import com.example.booklibrary.ui.screens.borrowing.HistoryScreen
 import com.example.booklibrary.ui.screens.catalog.CatalogScreen
@@ -27,6 +30,8 @@ import com.example.booklibrary.viewmodel.BookViewModel
 import com.example.booklibrary.viewmodel.BorrowingViewModel
 import com.example.booklibrary.viewmodel.ManageBooksViewModel
 import com.example.booklibrary.viewmodel.ManageCategoriesViewModel
+import com.example.booklibrary.viewmodel.RegisterViewModel
+import com.example.booklibrary.viewmodel.VerifyMembersViewModel
 
 @Composable
 fun AppNavHost(
@@ -35,16 +40,22 @@ fun AppNavHost(
     authViewModel: AuthViewModel = viewModel(),
     bookViewModel: BookViewModel = viewModel(),
     borrowingViewModel: BorrowingViewModel = viewModel(),
-    manageBooksViewModel: ManageBooksViewModel = viewModel()
+    manageBooksViewModel: ManageBooksViewModel = viewModel(),
+    verifyMembersViewModel: VerifyMembersViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val bookState by bookViewModel.uiState.collectAsState()
     val borrowings by borrowingViewModel.borrowings.collectAsState()
+    val membersState by verifyMembersViewModel.uiState.collectAsState()
 
     val currentUser = authState.currentUser
     val userName = currentUser?.fullName ?: ""
     val pendingCount = borrowings.count { it.status == BorrowStatus.MENUNGGU }
     val activeCount = borrowings.count { it.status == BorrowStatus.DISETUJUI }
+    val unpaidFineCount = borrowings.count { it.hasUnpaidFine }
+    val pendingMemberCount =
+        membersState.members.count { it.status == MembershipStatus.PENDING }
+
     val logout: () -> Unit = {
         authViewModel.logout()
         navController.navigate(Routes.LOGIN) {
@@ -68,7 +79,16 @@ fun AppNavHost(
                     navController.navigate(destination) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
-                }
+                },
+                onOpenRegister = { navController.navigate(Routes.REGISTER) }
+            )
+        }
+
+        composable(Routes.REGISTER) {
+            val registerViewModel: RegisterViewModel = viewModel()
+            RegisterScreen(
+                viewModel = registerViewModel,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -91,8 +111,11 @@ fun AppNavHost(
                 totalBooks = bookState.totalBooks,
                 activeCount = activeCount,
                 pendingCount = pendingCount,
+                pendingMemberCount = pendingMemberCount,
+                unpaidFineCount = unpaidFineCount,
                 onOpenManageBooks = { navController.navigate(Routes.MANAGE_BOOKS) },
                 onOpenManageCategories = { navController.navigate(Routes.MANAGE_CATEGORIES) },
+                onOpenVerifyMembers = { navController.navigate(Routes.VERIFY_MEMBERS) },
                 onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
@@ -150,6 +173,13 @@ fun AppNavHost(
             val manageCategoriesViewModel: ManageCategoriesViewModel = viewModel()
             ManageCategoriesScreen(
                 viewModel = manageCategoriesViewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.VERIFY_MEMBERS) {
+            VerifyMembersScreen(
+                viewModel = verifyMembersViewModel,
                 onBack = { navController.popBackStack() }
             )
         }

@@ -22,6 +22,12 @@ interface BorrowingDao {
     @Query("SELECT COUNT(*) FROM borrowings WHERE bookId = :bookId AND status IN ('MENUNGGU', 'DISETUJUI')")
     suspend fun countOpenByBook(bookId: Int): Int
 
+    @Query("SELECT COUNT(*) FROM borrowings WHERE borrowerUsername = :username AND status IN ('MENUNGGU', 'DISETUJUI')")
+    suspend fun countOpenByBorrower(username: String): Int
+
+    @Query("SELECT COALESCE(SUM(fineAmount), 0) FROM borrowings WHERE borrowerUsername = :username AND fineAmount > 0 AND finePaidAt IS NULL")
+    suspend fun unpaidFineTotal(username: String): Long
+
     @Insert
     suspend fun insert(borrowing: BorrowingEntity): Long
 

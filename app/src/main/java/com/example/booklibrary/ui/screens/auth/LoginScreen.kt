@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,7 +30,8 @@ import com.example.booklibrary.viewmodel.AuthViewModel
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
-    onLoginSuccess: (User) -> Unit
+    onLoginSuccess: (User) -> Unit,
+    onOpenRegister: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -36,6 +40,7 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -46,7 +51,7 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Silahkan masuk untuk melanjutkan",
+                text = "Silakan masuk untuk melanjutkan",
                 style = MaterialTheme.typography.bodyMedium
             )
 
@@ -55,8 +60,10 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.username,
                 onValueChange = viewModel::onUsernameChange,
-                label = { Text("Username") },
+                label = { Text("NIM atau Email") },
+                supportingText = { Text("Petugas dan akun demo memakai username") },
                 singleLine = true,
+                enabled = !uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -69,6 +76,7 @@ fun LoginScreen(
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                enabled = !uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -85,15 +93,23 @@ fun LoginScreen(
 
             Button(
                 onClick = { viewModel.login(onLoginSuccess) },
+                enabled = !uiState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Masuk")
+                Text(if (uiState.isLoading) "Memeriksa..." else "Masuk")
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            TextButton(
+                onClick = onOpenRegister,
+                enabled = !uiState.isLoading
+            ) {
+                Text("Belum punya akun? Daftar")
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Akun simulasi:\n" +
+                text = "Akun demo:\n" +
                         "Mahasiswa: mahasiswa / 123456\n" +
                         "Petugas: petugas / admin123",
                 style = MaterialTheme.typography.bodySmall,

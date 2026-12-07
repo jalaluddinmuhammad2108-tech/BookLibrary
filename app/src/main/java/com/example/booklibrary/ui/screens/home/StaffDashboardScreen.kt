@@ -26,8 +26,11 @@ fun StaffDashboardScreen(
     totalBooks: Int,
     activeCount: Int,
     pendingCount: Int,
+    pendingMemberCount: Int,
+    unpaidFineCount: Int,
     onOpenManageBooks: () -> Unit,
     onOpenManageCategories: () -> Unit,
+    onOpenVerifyMembers: () -> Unit,
     onOpenBorrowing: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenCatalog: () -> Unit,
@@ -39,7 +42,6 @@ fun StaffDashboardScreen(
             TextButton(onClick = onLogout) { Text("Keluar") }
         }
     ) {
-        // Menu ditambah satu, jadi isi dibuat bisa digulir agar tetap muat di layar kecil.
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -51,7 +53,7 @@ fun StaffDashboardScreen(
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = "Kelola buku dan permintaan peminjaman.",
+                text = "Kelola buku, anggota, peminjaman, dan denda.",
                 style = MaterialTheme.typography.bodyMedium
             )
 
@@ -80,9 +82,24 @@ fun StaffDashboardScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            MenuButton(
+                text = if (pendingMemberCount > 0) {
+                    "Verifikasi Anggota ($pendingMemberCount menunggu)"
+                } else {
+                    "Verifikasi Anggota"
+                },
+                onClick = onOpenVerifyMembers
+            )
+            MenuButton(
+                text = if (unpaidFineCount > 0) {
+                    "Peminjaman dan Pengembalian ($unpaidFineCount denda belum lunas)"
+                } else {
+                    "Peminjaman dan Pengembalian"
+                },
+                onClick = onOpenBorrowing
+            )
             MenuButton(text = "Kelola Buku", onClick = onOpenManageBooks)
             MenuButton(text = "Kelola Kategori", onClick = onOpenManageCategories)
-            MenuButton(text = "Permintaan Peminjaman", onClick = onOpenBorrowing)
             MenuButton(text = "Riwayat Peminjaman", onClick = onOpenHistory)
             MenuButton(text = "Lihat Katalog", onClick = onOpenCatalog)
         }

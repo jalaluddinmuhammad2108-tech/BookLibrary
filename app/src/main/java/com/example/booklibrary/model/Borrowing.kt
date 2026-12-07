@@ -8,5 +8,12 @@ data class Borrowing(
     val borrowerName: String,
     val status: BorrowStatus,
     val requestedAt: Long,
-    val returnedAt: Long? = null
-)
+    val returnedAt: Long? = null,
+    val borrowedAt: Long? = null,
+    val dueAt: Long? = null,
+    val lateDays: Int = 0,
+    val fineAmount: Long = 0L,
+    val finePaidAt: Long? = null
+) {
+    val hasUnpaidFine: Boolean get() = fineAmount > 0 && finePaidAt == null
+}

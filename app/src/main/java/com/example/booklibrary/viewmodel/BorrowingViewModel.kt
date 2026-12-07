@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
 class BorrowingViewModel(
     private val repository: BorrowingRepository = AppContainer.borrowingRepository
 ) : ViewModel() {
@@ -32,8 +33,16 @@ class BorrowingViewModel(
     fun reject(id: Int, onResult: (ActionResult) -> Unit) {
         viewModelScope.launch { onResult(repository.reject(id)) }
     }
+    fun returnBook(
+        id: Int,
+        confirmedFine: Long,
+        paidNow: Boolean,
+        onResult: (ActionResult) -> Unit
+    ) {
+        viewModelScope.launch { onResult(repository.returnBook(id, confirmedFine, paidNow)) }
+    }
 
-    fun returnBook(id: Int, onResult: (ActionResult) -> Unit) {
-        viewModelScope.launch { onResult(repository.returnBook(id)) }
+    fun payFine(id: Int, onResult: (ActionResult) -> Unit) {
+        viewModelScope.launch { onResult(repository.payFine(id)) }
     }
 }
