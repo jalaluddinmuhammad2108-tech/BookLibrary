@@ -25,6 +25,9 @@ class BorrowingViewModel(
     fun requestBorrow(bookId: Int, user: User, onResult: (ActionResult) -> Unit) {
         viewModelScope.launch { onResult(repository.requestBorrow(bookId, user)) }
     }
+    fun cancelRequest(id: Int, user: User, onResult: (ActionResult) -> Unit) {
+        viewModelScope.launch { onResult(repository.cancelRequest(id, user)) }
+    }
 
     fun approve(id: Int, onResult: (ActionResult) -> Unit) {
         viewModelScope.launch { onResult(repository.approve(id)) }

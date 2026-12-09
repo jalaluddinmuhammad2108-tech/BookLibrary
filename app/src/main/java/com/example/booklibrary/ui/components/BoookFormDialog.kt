@@ -51,6 +51,10 @@ fun BookFormDialog(
         title: String,
         author: String,
         category: String,
+        publisher: String,
+        year: String,
+        pages: String,
+        isbn: String,
         description: String,
         stock: String,
         coverUri: Uri?,
@@ -60,14 +64,20 @@ fun BookFormDialog(
     var title by rememberSaveable(initial?.id) { mutableStateOf(initial?.title ?: "") }
     var author by rememberSaveable(initial?.id) { mutableStateOf(initial?.author ?: "") }
     var category by rememberSaveable(initial?.id) { mutableStateOf(initial?.category ?: "") }
+    var publisher by rememberSaveable(initial?.id) { mutableStateOf(initial?.publisher ?: "") }
+    var year by rememberSaveable(initial?.id) {
+        mutableStateOf(initial?.publishYear?.toString() ?: "")
+    }
+    var pages by rememberSaveable(initial?.id) {
+        mutableStateOf(initial?.pages?.toString() ?: "")
+    }
+    var isbn by rememberSaveable(initial?.id) { mutableStateOf(initial?.isbn ?: "") }
     var description by rememberSaveable(initial?.id) { mutableStateOf(initial?.description ?: "") }
     var stock by rememberSaveable(initial?.id) { mutableStateOf(initial?.stock?.toString() ?: "") }
     var pickedUri by rememberSaveable(initial?.id) { mutableStateOf<Uri?>(null) }
     var removeCover by rememberSaveable(initial?.id) { mutableStateOf(false) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
-
     val context = LocalContext.current
-
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -143,6 +153,7 @@ fun BookFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = category,
@@ -184,6 +195,39 @@ fun BookFormDialog(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+                OutlinedTextField(
+                    value = publisher,
+                    onValueChange = { publisher = it },
+                    label = { Text("Penerbit") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = year,
+                        onValueChange = { year = it },
+                        label = { Text("Tahun terbit") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = pages,
+                        onValueChange = { pages = it },
+                        label = { Text("Halaman") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = isbn,
+                    onValueChange = { isbn = it },
+                    label = { Text("ISBN") },
+                    supportingText = { Text("10 atau 13 digit, boleh memakai tanda hubung") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = description,
@@ -211,7 +255,10 @@ fun BookFormDialog(
         },
         confirmButton = {
             Button(onClick = {
-                onSave(title, author, category, description, stock, pickedUri, removeCover)
+                onSave(
+                    title, author, category, publisher, year, pages, isbn,
+                    description, stock, pickedUri, removeCover
+                )
             }) {
                 Text("Simpan")
             }

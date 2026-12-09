@@ -23,7 +23,7 @@ import com.example.booklibrary.data.entity.UserEntity
         CategoryEntity::class,
         UserEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -39,7 +39,6 @@ abstract class AppDatabase : RoomDatabase() {
                 connection.execSQL("ALTER TABLE books ADD COLUMN coverPath TEXT")
             }
         }
-
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL(
@@ -81,7 +80,6 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
-
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE borrowings ADD COLUMN borrowedAt INTEGER")
@@ -99,6 +97,14 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE books ADD COLUMN publisher TEXT")
+                connection.execSQL("ALTER TABLE books ADD COLUMN publishYear INTEGER")
+                connection.execSQL("ALTER TABLE books ADD COLUMN pages INTEGER")
+                connection.execSQL("ALTER TABLE books ADD COLUMN isbn TEXT")
+            }
+        }
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(
@@ -106,7 +112,13 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 "booklibrary.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6
+                )
                 .build()
     }
 }

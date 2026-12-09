@@ -14,6 +14,8 @@ import androidx.navigation.navArgument
 import com.example.booklibrary.model.BorrowStatus
 import com.example.booklibrary.model.MembershipStatus
 import com.example.booklibrary.model.UserRole
+import com.example.booklibrary.ui.components.StudentBottomBar
+import com.example.booklibrary.ui.components.StudentTab
 import com.example.booklibrary.ui.screens.admin.ManageBooksScreen
 import com.example.booklibrary.ui.screens.admin.ManageCategoriesScreen
 import com.example.booklibrary.ui.screens.admin.VerifyMembersScreen
@@ -25,6 +27,7 @@ import com.example.booklibrary.ui.screens.catalog.CatalogScreen
 import com.example.booklibrary.ui.screens.detail.BookDetailScreen
 import com.example.booklibrary.ui.screens.home.StaffDashboardScreen
 import com.example.booklibrary.ui.screens.home.StudentDashboardScreen
+import com.example.booklibrary.ui.screens.profile.ProfileScreen
 import com.example.booklibrary.viewmodel.AuthViewModel
 import com.example.booklibrary.viewmodel.BookViewModel
 import com.example.booklibrary.viewmodel.BorrowingViewModel
@@ -49,17 +52,37 @@ fun AppNavHost(
     val membersState by verifyMembersViewModel.uiState.collectAsState()
 
     val currentUser = authState.currentUser
+    val isStudent = currentUser?.role == UserRole.MAHASISWA
     val userName = currentUser?.fullName ?: ""
     val pendingCount = borrowings.count { it.status == BorrowStatus.MENUNGGU }
     val activeCount = borrowings.count { it.status == BorrowStatus.DISETUJUI }
     val unpaidFineCount = borrowings.count { it.hasUnpaidFine }
     val pendingMemberCount =
         membersState.members.count { it.status == MembershipStatus.PENDING }
+    val totalMembers =
+        membersState.members.count { it.status == MembershipStatus.ACTIVE }
 
+    val goBack: () -> Unit = { navController.popBackStack() }
     val logout: () -> Unit = {
         authViewModel.logout()
         navController.navigate(Routes.LOGIN) {
             popUpTo(navController.graph.id) { inclusive = true }
+        }
+    }
+
+    val goToTab: (StudentTab) -> Unit = { tab ->
+        if (tab == StudentTab.HOME) {
+            navController.popBackStack(Routes.STUDENT_HOME, inclusive = false)
+        } else {
+            val route = when (tab) {
+                StudentTab.CATALOG -> Routes.CATALOG
+                StudentTab.BORROWING -> Routes.BORROWING
+                else -> Routes.PROFILE
+            }
+            navController.navigate(route) {
+                popUpTo(Routes.STUDENT_HOME) { inclusive = false }
+                launchSingleTop = true
+            }
         }
     }
 
@@ -88,7 +111,7 @@ fun AppNavHost(
             val registerViewModel: RegisterViewModel = viewModel()
             RegisterScreen(
                 viewModel = registerViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = goBack
             )
         }
 
@@ -97,11 +120,11 @@ fun AppNavHost(
             StudentDashboardScreen(
                 userName = userName,
                 bookViewModel = homeBookViewModel,
-                onOpenCatalog = { navController.navigate(Routes.CATALOG) },
-                onOpenBorrowing = { navController.navigate(Routes.BORROWING) },
-                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                onOpenCatalog = { goToTab(StudentTab.CATALOG) },
                 onOpenDetail = { bookId -> navController.navigate(Routes.bookDetail(bookId)) },
-                onLogout = logout
+                bottomBar = {
+                    StudentBottomBar(selected = StudentTab.HOME, onSelect = goToTab)
+                }
             )
         }
 
@@ -109,10 +132,12 @@ fun AppNavHost(
             StaffDashboardScreen(
                 userName = userName,
                 totalBooks = bookState.totalBooks,
+                totalMembers = totalMembers,
                 activeCount = activeCount,
                 pendingCount = pendingCount,
                 pendingMemberCount = pendingMemberCount,
                 unpaidFineCount = unpaidFineCount,
+                borrowings = borrowings,
                 onOpenManageBooks = { navController.navigate(Routes.MANAGE_BOOKS) },
                 onOpenManageCategories = { navController.navigate(Routes.MANAGE_CATEGORIES) },
                 onOpenVerifyMembers = { navController.navigate(Routes.VERIFY_MEMBERS) },
@@ -124,11 +149,17 @@ fun AppNavHost(
         }
 
         composable(Routes.CATALOG) {
+            // Pencarian katalog dimulai kosong setiap katalog dibuka.
             val catalogBookViewModel: BookViewModel = viewModel()
             CatalogScreen(
                 bookViewModel = catalogBookViewModel,
-                onBack = { navController.popBackStack() },
-                onOpenDetail = { bookId -> navController.navigate(Routes.bookDetail(bookId)) }
+                onBack = if (isStudent) null else goBack,
+                onOpenDetail = { bookId -> navController.navigate(Routes.bookDetail(bookId)) },
+                bottomBar = {
+                    if (isStudent) {
+                        StudentBottomBar(selected = StudentTab.CATALOG, onSelect = goToTab)
+                    }
+                }
             )
         }
 
@@ -142,7 +173,7 @@ fun AppNavHost(
                 user = currentUser,
                 bookViewModel = bookViewModel,
                 borrowingViewModel = borrowingViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = goBack
             )
         }
 
@@ -150,7 +181,23 @@ fun AppNavHost(
             BorrowingScreen(
                 user = currentUser,
                 borrowingViewModel = borrowingViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = if (isStudent) null else goBack,
+                bottomBar = {
+                    if (isStudent) {
+                        StudentBottomBar(selected = StudentTab.BORROWING, onSelect = goToTab)
+                    }
+                }
+            )
+        }
+
+        composable(Routes.PROFILE) {
+            ProfileScreen(
+                user = currentUser,
+                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                onLogout = logout,
+                bottomBar = {
+                    StudentBottomBar(selected = StudentTab.PROFILE, onSelect = goToTab)
+                }
             )
         }
 
@@ -158,14 +205,14 @@ fun AppNavHost(
             HistoryScreen(
                 user = currentUser,
                 borrowingViewModel = borrowingViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = goBack
             )
         }
 
         composable(Routes.MANAGE_BOOKS) {
             ManageBooksScreen(
                 viewModel = manageBooksViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = goBack
             )
         }
 
@@ -173,14 +220,14 @@ fun AppNavHost(
             val manageCategoriesViewModel: ManageCategoriesViewModel = viewModel()
             ManageCategoriesScreen(
                 viewModel = manageCategoriesViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = goBack
             )
         }
 
         composable(Routes.VERIFY_MEMBERS) {
             VerifyMembersScreen(
                 viewModel = verifyMembersViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = goBack
             )
         }
     }

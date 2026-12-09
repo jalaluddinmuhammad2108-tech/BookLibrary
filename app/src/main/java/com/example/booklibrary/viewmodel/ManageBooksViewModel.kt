@@ -39,17 +39,19 @@ class ManageBooksViewModel(
         title: String,
         author: String,
         category: String,
+        publisher: String,
+        yearText: String,
+        pagesText: String,
+        isbn: String,
         description: String,
         stockText: String,
         coverUri: Uri?,
         removeCover: Boolean,
         onResult: (ActionResult) -> Unit
     ) {
+        val year = yearText.trim().toIntOrNull()
+        val pages = pagesText.trim().toIntOrNull()
         val stock = stockText.trim().toIntOrNull()
-        if (stock == null) {
-            onResult(ActionResult(false, "Stok harus berupa angka bulat."))
-            return
-        }
 
         viewModelScope.launch {
             val oldPath = if (id != null) repository.findById(id)?.coverPath else null
@@ -69,9 +71,15 @@ class ManageBooksViewModel(
             }
 
             val result = if (id == null) {
-                repository.addBook(title, author, category, description, stock, newPath)
+                repository.addBook(
+                    title, author, category, publisher, year, pages, isbn,
+                    description, stock, newPath
+                )
             } else {
-                repository.updateBook(id, title, author, category, description, stock, newPath)
+                repository.updateBook(
+                    id, title, author, category, publisher, year, pages, isbn,
+                    description, stock, newPath
+                )
             }
 
             if (result.success) {

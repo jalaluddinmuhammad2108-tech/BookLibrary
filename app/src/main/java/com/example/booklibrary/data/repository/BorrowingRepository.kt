@@ -16,7 +16,6 @@ import com.example.booklibrary.model.UserRole
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-
 class BorrowingRepository(
     private val database: AppDatabase,
     private val bookDao: BookDao,
@@ -28,6 +27,7 @@ class BorrowingRepository(
 
     suspend fun requestBorrow(bookId: Int, user: User): ActionResult =
         database.withTransaction {
+            // Status akun dibaca ulang dari database, bukan dipercaya dari sesi login.
             val account = userDao.getById(user.id)
             if (account == null || account.role != UserRole.MAHASISWA) {
                 return@withTransaction ActionResult(
@@ -50,7 +50,6 @@ class BorrowingRepository(
                     "Akun Anda dinonaktifkan petugas, tidak dapat meminjam buku."
                 )
             }
-
             val unpaidFine = borrowingDao.unpaidFineTotal(user.username)
             if (unpaidFine > 0) {
                 return@withTransaction ActionResult(
@@ -91,7 +90,34 @@ class BorrowingRepository(
                         "per hari keterlambatan."
             )
         }
+    suspend fun cancelRequest(id: Int, user: User): ActionResult =
+        database.withTransaction {
+            val borrowing = borrowingDao.getById(id)
+                ?: return@withTransaction ActionResult(false, "Pengajuan tidak ditemukan.")
 
+            if (borrowing.borrowerUsername != user.username) {
+                return@withTransaction ActionResult(
+                    false,
+                    "Anda hanya dapat membatalkan pengajuan milik sendiri."
+                )
+            }
+
+            when (borrowing.status) {
+                BorrowStatus.MENUNGGU -> Unit
+                BorrowStatus.DISETUJUI -> return@withTransaction ActionResult(
+                    false,
+                    "Peminjaman ini sudah disetujui petugas sehingga tidak dapat dibatalkan. " +
+                            "Kembalikan bukunya ke petugas perpustakaan."
+                )
+                else -> return@withTransaction ActionResult(
+                    false,
+                    "Pengajuan ini sudah diproses, tidak dapat dibatalkan."
+                )
+            }
+
+            borrowingDao.update(borrowing.copy(status = BorrowStatus.DIBATALKAN))
+            ActionResult(true, "Pengajuan peminjaman \"${borrowing.bookTitle}\" dibatalkan.")
+        }
     suspend fun approve(id: Int): ActionResult =
         database.withTransaction {
             val borrowing = borrowingDao.getById(id)
@@ -100,7 +126,6 @@ class BorrowingRepository(
             if (borrowing.status != BorrowStatus.MENUNGGU) {
                 return@withTransaction ActionResult(false, "Permintaan ini sudah diproses.")
             }
-
             val borrower = userDao.findByUsername(borrowing.borrowerUsername)
             if (borrower == null || borrower.status != MembershipStatus.ACTIVE) {
                 return@withTransaction ActionResult(
@@ -116,7 +141,6 @@ class BorrowingRepository(
                             "yang belum lunas, permintaan tidak dapat disetujui."
                 )
             }
-
             if (bookDao.decreaseStock(borrowing.bookId) == 0) {
                 return@withTransaction ActionResult(
                     false,
@@ -152,7 +176,6 @@ class BorrowingRepository(
             borrowingDao.update(borrowing.copy(status = BorrowStatus.DITOLAK))
             ActionResult(true, "Permintaan ditolak.")
         }
-
     suspend fun returnBook(id: Int, confirmedFine: Long, paidNow: Boolean): ActionResult =
         database.withTransaction {
             val borrowing = borrowingDao.getById(id)
@@ -201,7 +224,6 @@ class BorrowingRepository(
             }
             ActionResult(true, message)
         }
-
     suspend fun payFine(id: Int): ActionResult =
         database.withTransaction {
             val borrowing = borrowingDao.getById(id)

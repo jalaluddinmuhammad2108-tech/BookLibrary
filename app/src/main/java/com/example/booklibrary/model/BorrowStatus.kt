@@ -4,5 +4,6 @@ enum class BorrowStatus(val label: String) {
     MENUNGGU("Menunggu persetujuan"),
     DISETUJUI("Disetujui"),
     DITOLAK("Ditolak"),
-    DIKEMBALIKAN("Dikembalikan")
+    DIKEMBALIKAN("Dikembalikan"),
+    DIBATALKAN("Dibatalkan")
 }

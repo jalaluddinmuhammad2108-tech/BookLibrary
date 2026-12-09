@@ -12,6 +12,7 @@ import com.example.booklibrary.model.ActionResult
 import com.example.booklibrary.model.Book
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Calendar
 
 class BookRepository(
     private val database: AppDatabase,
@@ -26,6 +27,7 @@ class BookRepository(
         dao.observeById(id).map { it?.toModel() }
 
     suspend fun findById(id: Int): Book? = dao.getById(id)?.toModel()
+
     suspend fun seedIfEmpty() {
         if (dao.count() == 0) {
             dao.insertAll(DummyData.books)
@@ -37,11 +39,16 @@ class BookRepository(
         title: String,
         author: String,
         category: String,
+        publisher: String,
+        publishYear: Int?,
+        pages: Int?,
+        isbn: String,
         description: String,
-        stock: Int,
+        stock: Int?,
         coverPath: String?
     ): ActionResult {
-        validate(title, author, category, stock)?.let { return ActionResult(false, it) }
+        validate(title, author, category, publisher, publishYear, pages, isbn, stock)
+            ?.let { return ActionResult(false, it) }
         val categoryName = resolveCategory(category)
             ?: return ActionResult(false, "Kategori tidak valid. Pilih kategori dari daftar.")
 
@@ -52,8 +59,12 @@ class BookRepository(
                 category = categoryName,
                 description = description.trim(),
                 coverColor = coverColorFor(title),
-                stock = stock,
-                coverPath = coverPath
+                stock = requireNotNull(stock),
+                coverPath = coverPath,
+                publisher = publisher.trim(),
+                publishYear = requireNotNull(publishYear),
+                pages = requireNotNull(pages),
+                isbn = cleanIsbn(isbn)
             )
         )
         return ActionResult(true, "Buku \"${title.trim()}\" ditambahkan.")
@@ -64,11 +75,16 @@ class BookRepository(
         title: String,
         author: String,
         category: String,
+        publisher: String,
+        publishYear: Int?,
+        pages: Int?,
+        isbn: String,
         description: String,
-        stock: Int,
+        stock: Int?,
         coverPath: String?
     ): ActionResult {
-        validate(title, author, category, stock)?.let { return ActionResult(false, it) }
+        validate(title, author, category, publisher, publishYear, pages, isbn, stock)
+            ?.let { return ActionResult(false, it) }
         val categoryName = resolveCategory(category)
             ?: return ActionResult(false, "Kategori tidak valid. Pilih kategori dari daftar.")
 
@@ -81,8 +97,12 @@ class BookRepository(
                 author = author.trim(),
                 category = categoryName,
                 description = description.trim(),
-                stock = stock,
-                coverPath = coverPath
+                stock = requireNotNull(stock),
+                coverPath = coverPath,
+                publisher = publisher.trim(),
+                publishYear = requireNotNull(publishYear),
+                pages = requireNotNull(pages),
+                isbn = cleanIsbn(isbn)
             )
         )
         return ActionResult(true, "Perubahan pada \"${title.trim()}\" disimpan.")
@@ -107,14 +127,35 @@ class BookRepository(
         title: String,
         author: String,
         category: String,
-        stock: Int
-    ): String? = when {
-        title.isBlank() -> "Judul wajib diisi."
-        author.isBlank() -> "Penulis wajib diisi."
-        category.isBlank() -> "Kategori wajib dipilih."
-        stock < 0 -> "Stok tidak boleh negatif."
-        else -> null
+        publisher: String,
+        publishYear: Int?,
+        pages: Int?,
+        isbn: String,
+        stock: Int?
+    ): String? {
+        val maxYear = Calendar.getInstance().get(Calendar.YEAR) + 1
+        val isbnDigits = isbn.replace(Regex("[\\s-]"), "")
+
+        return when {
+            title.isBlank() -> "Judul wajib diisi."
+            author.isBlank() -> "Penulis wajib diisi."
+            category.isBlank() -> "Kategori wajib dipilih."
+            publisher.isBlank() -> "Penerbit wajib diisi."
+            publisher.trim().length > MAX_PUBLISHER -> "Penerbit maksimal $MAX_PUBLISHER karakter."
+            publishYear == null -> "Tahun terbit harus berupa angka, contoh 2005."
+            publishYear < MIN_YEAR || publishYear > maxYear ->
+                "Tahun terbit harus antara $MIN_YEAR dan $maxYear."
+            pages == null -> "Jumlah halaman harus berupa angka."
+            pages < 1 || pages > MAX_PAGES -> "Jumlah halaman harus antara 1 dan $MAX_PAGES."
+            isbn.isBlank() -> "ISBN wajib diisi."
+            !ISBN_REGEX.matches(isbnDigits) ->
+                "ISBN harus 10 atau 13 digit (boleh memakai tanda hubung)."
+            stock == null -> "Stok harus berupa angka bulat."
+            stock < 0 -> "Stok tidak boleh negatif."
+            else -> null
+        }
     }
+    private fun cleanIsbn(isbn: String): String = isbn.trim().replace(Regex("\\s+"), " ")
     private suspend fun resolveCategory(input: String): String? =
         categoryDao.getByName(input.trim())?.name
 
@@ -122,6 +163,11 @@ class BookRepository(
         COVER_COLORS[Math.floorMod(title.hashCode(), COVER_COLORS.size)]
 
     private companion object {
+        const val MAX_PUBLISHER = 60
+        const val MIN_YEAR = 1000
+        const val MAX_PAGES = 10_000
+        val ISBN_REGEX = Regex("^(\\d{13}|\\d{9}[\\dXx])$")
+
         val COVER_COLORS = listOf(
             0xFFE65100,
             0xFF1565C0,

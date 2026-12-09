@@ -7,7 +7,6 @@ import com.example.booklibrary.model.Member
 import com.example.booklibrary.model.MembershipStatus
 import com.example.booklibrary.model.User
 import com.example.booklibrary.model.UserRole
-
 @Entity(
     tableName = "users",
     indices = [
@@ -33,7 +32,10 @@ data class UserEntity(
         username = username,
         fullName = fullName,
         role = role,
-        status = status
+        status = status,
+        nim = nim,
+        email = email,
+        studyProgram = studyProgram
     )
 
     fun toMember() = Member(

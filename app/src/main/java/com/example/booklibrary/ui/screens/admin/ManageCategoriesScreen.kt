@@ -2,14 +2,22 @@ package com.example.booklibrary.ui.screens.admin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.booklibrary.model.ActionResult
+import com.example.booklibrary.ui.components.AppCard
 import com.example.booklibrary.ui.components.CategoryFormDialog
+import com.example.booklibrary.ui.components.ChipTone
+import com.example.booklibrary.ui.components.HintText
+import com.example.booklibrary.ui.components.IconBadge
+import com.example.booklibrary.ui.components.NoticeBox
 import com.example.booklibrary.ui.components.ScreenScaffold
 import com.example.booklibrary.viewmodel.CategoryItem
 import com.example.booklibrary.viewmodel.ManageCategoriesViewModel
@@ -49,28 +62,28 @@ fun ManageCategoriesScreen(
         messageIsSuccess = result.success
     }
 
-    ScreenScaffold(title = "Kelola Kategori", onBack = onBack) {
-        Button(
-            onClick = {
-                editingId = null
-                formError = null
-                showForm = true
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Tambah Kategori")
-        }
-
-        message?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (messageIsSuccess) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
+    ScreenScaffold(
+        title = "Kelola Kategori",
+        subtitle = "Tambah, ubah, atau hapus kategori",
+        onBack = onBack,
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    editingId = null
+                    formError = null
+                    showForm = true
                 },
-                modifier = Modifier.padding(top = 8.dp)
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Tambah Kategori") },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    ) {
+        message?.let {
+            NoticeBox(
+                text = it,
+                tone = if (messageIsSuccess) ChipTone.SUCCESS else ChipTone.DANGER
             )
         }
 
@@ -78,7 +91,7 @@ fun ManageCategoriesScreen(
             text = "Total ${state.items.size} kategori",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
+            modifier = Modifier.padding(top = if (message != null) 12.dp else 0.dp, bottom = 8.dp)
         )
 
         when {
@@ -87,7 +100,9 @@ fun ManageCategoriesScreen(
                 HintText("Belum ada kategori. Tekan Tambah Kategori untuk membuatnya.")
             else -> LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Ruang di bawah agar tombol melayang tidak menutupi kategori terakhir.
+                contentPadding = PaddingValues(bottom = 88.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(state.items, key = { it.id }) { item ->
                     CategoryRow(
@@ -103,7 +118,6 @@ fun ManageCategoriesScreen(
             }
         }
     }
-
     if (showForm && (editingId == null || editing != null)) {
         CategoryFormDialog(
             initialId = editingId,
@@ -154,14 +168,19 @@ private fun CategoryRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    AppCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            IconBadge(icon = Icons.Filled.Category)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
                 Text(
                     text = item.name,
                     style = MaterialTheme.typography.titleMedium
@@ -172,19 +191,20 @@ private fun CategoryRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            TextButton(onClick = onEdit) { Text("Ubah") }
-            TextButton(onClick = onDelete) {
-                Text("Hapus", color = MaterialTheme.colorScheme.error)
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = "Ubah ${item.name}",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Hapus ${item.name}",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         }
     }
-}
-
-@Composable
-private fun HintText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
 }

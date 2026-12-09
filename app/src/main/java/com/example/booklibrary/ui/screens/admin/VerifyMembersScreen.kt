@@ -1,16 +1,16 @@
 package com.example.booklibrary.ui.screens.admin
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,11 +26,22 @@ import androidx.compose.ui.unit.dp
 import com.example.booklibrary.model.ActionResult
 import com.example.booklibrary.model.Member
 import com.example.booklibrary.model.MembershipStatus
+import com.example.booklibrary.ui.components.CategoryChips
+import com.example.booklibrary.ui.components.ChipTone
+import com.example.booklibrary.ui.components.HintText
 import com.example.booklibrary.ui.components.MemberCard
+import com.example.booklibrary.ui.components.NoticeBox
 import com.example.booklibrary.ui.components.ScreenScaffold
 import com.example.booklibrary.viewmodel.VerifyMembersViewModel
 
 private enum class MemberAction { APPROVE, REJECT, DEACTIVATE, ACTIVATE, DELETE }
+
+private val tabOrder = listOf(
+    MembershipStatus.PENDING,
+    MembershipStatus.ACTIVE,
+    MembershipStatus.REJECTED,
+    MembershipStatus.INACTIVE
+)
 
 @Composable
 fun VerifyMembersScreen(
@@ -38,16 +49,19 @@ fun VerifyMembersScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    var selectedTab by rememberSaveable { mutableStateOf(MembershipStatus.PENDING.name) }
+    var tabIndex by rememberSaveable { mutableStateOf(0) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     var messageIsSuccess by rememberSaveable { mutableStateOf(true) }
     var confirmMemberId by rememberSaveable { mutableStateOf<Int?>(null) }
     var confirmAction by rememberSaveable { mutableStateOf(MemberAction.APPROVE.name) }
 
-    val tab = MembershipStatus.valueOf(selectedTab)
+    val tab = tabOrder[tabIndex.coerceIn(0, tabOrder.lastIndex)]
     val counts = state.members.groupingBy { it.status }.eachCount()
+    val labels = tabOrder.map { "${tabLabel(it)} (${counts[it] ?: 0})" }
+
     val shown = state.members
         .filter { it.status == tab }
+        // Antrean verifikasi: yang mendaftar lebih dulu ditangani lebih dulu.
         .let { list -> if (tab == MembershipStatus.PENDING) list.sortedBy { it.registeredAt } else list }
 
     val showResult: (ActionResult) -> Unit = { result ->
@@ -60,79 +74,38 @@ fun VerifyMembersScreen(
         confirmAction = action.name
     }
 
-    ScreenScaffold(title = "Verifikasi Anggota", onBack = onBack) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            MembershipStatus.entries.forEach { status ->
-                FilterChip(
-                    selected = status == tab,
-                    onClick = { selectedTab = status.name },
-                    label = { Text("${tabLabel(status)} (${counts[status] ?: 0})") }
-                )
-            }
-        }
+    ScreenScaffold(
+        title = "Verifikasi Anggota",
+        subtitle = "Setujui, tolak, atau kelola akun anggota",
+        onBack = onBack
+    ) {
+        CategoryChips(
+            categories = labels,
+            selected = labels[tabOrder.indexOf(tab)],
+            onSelected = { label -> tabIndex = labels.indexOf(label).coerceAtLeast(0) }
+        )
 
         message?.let {
-            Text(
+            NoticeBox(
                 text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (messageIsSuccess) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
-                },
-                modifier = Modifier.padding(top = 8.dp)
+                tone = if (messageIsSuccess) ChipTone.SUCCESS else ChipTone.DANGER,
+                modifier = Modifier.padding(top = 12.dp)
             )
         }
 
         when {
-            state.isLoading -> HintText("Memuat anggota...")
-            shown.isEmpty() -> HintText(emptyText(tab))
+            state.isLoading -> HintText("Memuat anggota...", Modifier.padding(top = 8.dp))
+            shown.isEmpty() -> HintText(emptyText(tab), Modifier.padding(top = 8.dp))
             else -> LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(top = 12.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(shown, key = { it.id }) { member ->
                     MemberCard(member = member) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp)
-                        ) {
-                            when (member.status) {
-                                MembershipStatus.PENDING -> {
-                                    Button(onClick = { ask(member, MemberAction.APPROVE) }) {
-                                        Text("Setujui")
-                                    }
-                                    OutlinedButton(onClick = { ask(member, MemberAction.REJECT) }) {
-                                        Text("Tolak")
-                                    }
-                                }
-                                MembershipStatus.ACTIVE -> {
-                                    OutlinedButton(onClick = { ask(member, MemberAction.DEACTIVATE) }) {
-                                        Text("Nonaktifkan")
-                                    }
-                                    DeleteButton { ask(member, MemberAction.DELETE) }
-                                }
-                                MembershipStatus.REJECTED -> {
-                                    Button(onClick = { ask(member, MemberAction.APPROVE) }) {
-                                        Text("Setujui Ulang")
-                                    }
-                                    DeleteButton { ask(member, MemberAction.DELETE) }
-                                }
-                                MembershipStatus.INACTIVE -> {
-                                    Button(onClick = { ask(member, MemberAction.ACTIVATE) }) {
-                                        Text("Aktifkan Kembali")
-                                    }
-                                    DeleteButton { ask(member, MemberAction.DELETE) }
-                                }
-                            }
-                        }
+                        MemberActions(member = member, onAction = { ask(member, it) })
                     }
                 }
             }
@@ -163,6 +136,79 @@ fun VerifyMembersScreen(
                 TextButton(onClick = { confirmMemberId = null }) { Text("Batal") }
             }
         )
+    }
+}
+@Composable
+private fun MemberActions(
+    member: Member,
+    onAction: (MemberAction) -> Unit
+) {
+    val buttonShape = RoundedCornerShape(12.dp)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        when (member.status) {
+            MembershipStatus.PENDING -> {
+                OutlinedButton(
+                    onClick = { onAction(MemberAction.REJECT) },
+                    shape = buttonShape,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Tolak")
+                }
+                Button(
+                    onClick = { onAction(MemberAction.APPROVE) },
+                    shape = buttonShape,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Setujui")
+                }
+            }
+            MembershipStatus.ACTIVE -> {
+                OutlinedButton(
+                    onClick = { onAction(MemberAction.DEACTIVATE) },
+                    shape = buttonShape,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Nonaktifkan")
+                }
+                DeleteButton { onAction(MemberAction.DELETE) }
+            }
+            MembershipStatus.REJECTED -> {
+                Button(
+                    onClick = { onAction(MemberAction.APPROVE) },
+                    shape = buttonShape,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Setujui Ulang")
+                }
+                DeleteButton { onAction(MemberAction.DELETE) }
+            }
+            MembershipStatus.INACTIVE -> {
+                Button(
+                    onClick = { onAction(MemberAction.ACTIVATE) },
+                    shape = buttonShape,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Aktifkan Kembali")
+                }
+                DeleteButton { onAction(MemberAction.DELETE) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text("Hapus", color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -213,21 +259,4 @@ private fun confirmLabel(action: MemberAction): String = when (action) {
     MemberAction.DEACTIVATE -> "Nonaktifkan"
     MemberAction.ACTIVATE -> "Aktifkan"
     MemberAction.DELETE -> "Hapus"
-}
-
-@Composable
-private fun DeleteButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Text("Hapus", color = MaterialTheme.colorScheme.error)
-    }
-}
-
-@Composable
-private fun HintText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp)
-    )
 }

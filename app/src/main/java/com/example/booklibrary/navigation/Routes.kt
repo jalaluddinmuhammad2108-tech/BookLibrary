@@ -8,10 +8,13 @@ object Routes {
     const val CATALOG = "catalog"
     const val BORROWING = "borrowing"
     const val HISTORY = "history"
+    const val PROFILE = "profile"
     const val MANAGE_BOOKS = "manage_books"
     const val MANAGE_CATEGORIES = "manage_categories"
     const val VERIFY_MEMBERS = "verify_members"
+
     const val BOOK_ID_ARG = "bookId"
     const val BOOK_DETAIL = "book_detail/{$BOOK_ID_ARG}"
+
     fun bookDetail(bookId: Int) = "book_detail/$bookId"
 }

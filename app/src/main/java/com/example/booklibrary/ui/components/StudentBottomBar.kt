@@ -1,46 +1,41 @@
 package com.example.booklibrary.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+
+enum class StudentTab { HOME, CATALOG, BORROWING, PROFILE }
+
+private data class TabSpec(val tab: StudentTab, val label: String, val icon: ImageVector)
+
+private val studentTabs = listOf(
+    TabSpec(StudentTab.HOME, "Beranda", Icons.Filled.Home),
+    TabSpec(StudentTab.CATALOG, "Katalog", Icons.Filled.Book),
+    TabSpec(StudentTab.BORROWING, "Peminjaman", Icons.Filled.SwapHoriz),
+    TabSpec(StudentTab.PROFILE, "Profil", Icons.Filled.Person)
+)
 
 @Composable
 fun StudentBottomBar(
-    onOpenCatalog: () -> Unit,
-    onOpenBorrowing: () -> Unit,
-    onOpenHistory: () -> Unit
-){
-    NavigationBar{
-        NavigationBarItem(
-            selected = true,
-            onClick = { },
-            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-            label = { Text("Beranda") }
-        )
-        NavigationBarItem(
-            selected = false,
-            onClick = onOpenCatalog,
-            icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            label = { Text("Katalog") }
-        )
-        NavigationBarItem(
-            selected = false,
-            onClick = onOpenBorrowing,
-            icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)},
-            label = { Text("Pinjaman") }
-        )
-        NavigationBarItem(
-            selected = false,
-            onClick = onOpenHistory,
-            icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
-            label = { Text("Riwayat") }
-        )
+    selected: StudentTab,
+    onSelect: (StudentTab) -> Unit
+) {
+    NavigationBar {
+        studentTabs.forEach { spec ->
+            NavigationBarItem(
+                selected = spec.tab == selected,
+                onClick = { if (spec.tab != selected) onSelect(spec.tab) },
+                icon = { Icon(imageVector = spec.icon, contentDescription = null) },
+                label = { Text(spec.label) }
+            )
+        }
     }
 }

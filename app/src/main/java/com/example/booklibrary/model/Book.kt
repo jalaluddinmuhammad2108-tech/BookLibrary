@@ -8,7 +8,11 @@ data class Book(
     val description: String,
     val coverColor: Long,
     val stock: Int,
-    val coverPath: String? = null
+    val coverPath: String? = null,
+    val publisher: String? = null,
+    val publishYear: Int? = null,
+    val pages: Int? = null,
+    val isbn: String? = null
 ) {
     val isAvailable: Boolean get() = stock > 0
 }

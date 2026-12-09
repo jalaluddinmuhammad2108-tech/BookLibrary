@@ -11,12 +11,18 @@ import com.example.booklibrary.viewmodel.BookViewModel
 @Composable
 fun CatalogScreen(
     bookViewModel: BookViewModel,
-    onBack: () -> Unit,
-    onOpenDetail: (Int) -> Unit
+    onBack: (() -> Unit)?,
+    onOpenDetail: (Int) -> Unit,
+    bottomBar: @Composable () -> Unit = {}
 ) {
     val bookState by bookViewModel.uiState.collectAsState()
 
-    ScreenScaffold(title = "Katalog Buku", onBack = onBack) {
+    ScreenScaffold(
+        title = "Katalog Buku",
+        subtitle = "Temukan buku yang ingin dipinjam",
+        onBack = onBack,
+        bottomBar = bottomBar
+    ) {
         BookBrowser(
             state = bookState,
             onQueryChange = bookViewModel::onQueryChange,

@@ -1,5 +1,6 @@
 package com.example.booklibrary.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +48,7 @@ fun ReturnDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Proses Pengembalian") },
+        title = { Text("Konfirmasi Pengembalian") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
@@ -54,37 +57,41 @@ fun ReturnDialog(
                 )
                 Text(
                     text = "Peminjam: ${borrowing.borrowerName}",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                borrowing.borrowedAt?.let {
-                    InfoLine("Tanggal pinjam: ${LoanRules.formatDate(it)}")
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        borrowing.borrowedAt?.let {
+                            SummaryRow("Tanggal pinjam", LoanRules.formatDate(it))
+                        }
+                        SummaryRow("Batas kembali", LoanRules.formatDate(dueAt))
+                        SummaryRow("Tanggal pengembalian", LoanRules.formatDate(openedAt))
+                    }
                 }
-                InfoLine("Jatuh tempo: ${LoanRules.formatDate(dueAt)}")
-                InfoLine("Tanggal pengembalian: ${LoanRules.formatDate(openedAt)}")
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 if (lateDays == 0) {
-                    Text(
-                        text = "Tepat waktu. Denda Rp0.",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    NoticeBox(text = "Tepat waktu · Denda Rp0", tone = ChipTone.SUCCESS)
                 } else {
-                    Text(
+                    NoticeBox(
                         text = "Terlambat $lateDays hari × " +
                                 "${LoanRules.formatRupiah(LoanRules.FINE_PER_DAY)} = " +
                                 LoanRules.formatRupiah(fine),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.error
+                        tone = ChipTone.DANGER
                     )
                     Text(
                         text = "Akhir pekan ikut dihitung.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
 
@@ -124,7 +131,7 @@ fun ReturnDialog(
                 onClick = { onConfirm(fine, fine > 0 && paidNow) },
                 enabled = inspected && (fine == 0L || fineConfirmed)
             ) {
-                Text("Catat Pengembalian")
+                Text("Konfirmasi")
             }
         },
         dismissButton = {
@@ -134,11 +141,23 @@ fun ReturnDialog(
 }
 
 @Composable
-private fun InfoLine(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium
-    )
+private fun SummaryRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
 
 @Composable

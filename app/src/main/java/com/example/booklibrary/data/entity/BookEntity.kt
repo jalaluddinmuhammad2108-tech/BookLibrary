@@ -13,7 +13,11 @@ data class BookEntity(
     val description: String,
     val coverColor: Long,
     val stock: Int,
-    val coverPath: String? = null
+    val coverPath: String? = null,
+    val publisher: String? = null,
+    val publishYear: Int? = null,
+    val pages: Int? = null,
+    val isbn: String? = null
 ) {
     fun toModel() = Book(
         id = id,
@@ -23,6 +27,10 @@ data class BookEntity(
         description = description,
         coverColor = coverColor,
         stock = stock,
-        coverPath = coverPath
+        coverPath = coverPath,
+        publisher = publisher,
+        publishYear = publishYear,
+        pages = pages,
+        isbn = isbn
     )
 }

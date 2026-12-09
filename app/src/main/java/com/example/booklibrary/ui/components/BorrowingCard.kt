@@ -1,18 +1,19 @@
 package com.example.booklibrary.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.booklibrary.model.BorrowStatus
 import com.example.booklibrary.model.Borrowing
@@ -27,85 +28,81 @@ fun BorrowingCard(
 ) {
     val now = remember { System.currentTimeMillis() }
 
-    val statusColor: Color = when (borrowing.status) {
-        BorrowStatus.MENUNGGU -> MaterialTheme.colorScheme.tertiary
-        BorrowStatus.DISETUJUI -> MaterialTheme.colorScheme.primary
-        BorrowStatus.DITOLAK -> MaterialTheme.colorScheme.error
-        BorrowStatus.DIKEMBALIKAN -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = borrowing.bookTitle,
-                style = MaterialTheme.typography.titleMedium
-            )
-            if (showBorrower) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    text = "Peminjam: ${borrowing.borrowerName}",
-                    style = MaterialTheme.typography.bodyMedium
+                    text = borrowing.bookTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+                StatusChip(
+                    text = statusText(borrowing.status),
+                    tone = statusTone(borrowing.status)
                 )
             }
 
-            DetailLine("Diajukan: ${LoanRules.formatDateTime(borrowing.requestedAt)}")
-            borrowing.borrowedAt?.let { DetailLine("Dipinjam: ${LoanRules.formatDate(it)}") }
-            borrowing.dueAt?.let { DetailLine("Jatuh tempo: ${LoanRules.formatDate(it)}") }
-            borrowing.returnedAt?.let {
-                DetailLine("Dikembalikan: ${LoanRules.formatDateTime(it)}")
+            if (showBorrower) {
+                Text(
+                    text = "Peminjam: ${borrowing.borrowerName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = borrowing.status.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = statusColor
-            )
+            Spacer(modifier = Modifier.height(8.dp))
 
+            InfoRow("Diajukan", LoanRules.formatDateTime(borrowing.requestedAt))
+            borrowing.borrowedAt?.let { InfoRow("Dipinjam", LoanRules.formatDate(it)) }
+            borrowing.dueAt?.let { InfoRow("Batas kembali", LoanRules.formatDate(it)) }
+            borrowing.returnedAt?.let {
+                InfoRow("Dikembalikan", LoanRules.formatDateTime(it))
+            }
             val dueAt = borrowing.dueAt
             if (borrowing.status == BorrowStatus.DISETUJUI && dueAt != null) {
                 val daysLeft = LoanRules.daysUntilDue(dueAt, now)
+                Spacer(modifier = Modifier.height(8.dp))
                 when {
-                    daysLeft < 0 -> Text(
+                    daysLeft < 0 -> NoticeBox(
                         text = "Terlambat ${-daysLeft} hari · denda berjalan " +
                                 LoanRules.formatRupiah(LoanRules.fineFor(-daysLeft)),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error
+                        tone = ChipTone.DANGER
                     )
-                    daysLeft == 0 -> Text(
+                    daysLeft == 0 -> NoticeBox(
                         text = "Jatuh tempo hari ini",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary
+                        tone = ChipTone.WARNING
                     )
-                    else -> DetailLine("Sisa $daysLeft hari")
+                    else -> NoticeBox(
+                        text = "Sisa $daysLeft hari",
+                        tone = ChipTone.INFO
+                    )
                 }
             }
             if (borrowing.status == BorrowStatus.DIKEMBALIKAN) {
                 if (borrowing.fineAmount > 0) {
-                    Text(
+                    Spacer(modifier = Modifier.height(8.dp))
+                    NoticeBox(
                         text = "Terlambat ${borrowing.lateDays} hari · denda " +
                                 LoanRules.formatRupiah(borrowing.fineAmount),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error
+                        tone = ChipTone.DANGER
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
                     val paidAt = borrowing.finePaidAt
                     if (paidAt != null) {
-                        Text(
+                        NoticeBox(
                             text = "Denda lunas (${LoanRules.formatDate(paidAt)})",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            tone = ChipTone.SUCCESS
                         )
                     } else {
-                        Text(
-                            text = "Denda belum lunas",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        NoticeBox(text = "Denda belum lunas", tone = ChipTone.DANGER)
                     }
                 } else if (borrowing.dueAt != null) {
-                    Text(
+                    Spacer(modifier = Modifier.height(8.dp))
+                    NoticeBox(
                         text = "Dikembalikan tepat waktu, denda Rp0",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        tone = ChipTone.SUCCESS
                     )
                 }
             }
@@ -115,11 +112,38 @@ fun BorrowingCard(
     }
 }
 
+private fun statusText(status: BorrowStatus): String = when (status) {
+    BorrowStatus.MENUNGGU -> "Menunggu"
+    BorrowStatus.DISETUJUI -> "Dipinjam"
+    BorrowStatus.DITOLAK -> "Ditolak"
+    BorrowStatus.DIKEMBALIKAN -> "Dikembalikan"
+    BorrowStatus.DIBATALKAN -> "Dibatalkan"
+}
+
+private fun statusTone(status: BorrowStatus): ChipTone = when (status) {
+    BorrowStatus.MENUNGGU -> ChipTone.WARNING
+    BorrowStatus.DISETUJUI -> ChipTone.INFO
+    BorrowStatus.DITOLAK -> ChipTone.DANGER
+    BorrowStatus.DIKEMBALIKAN -> ChipTone.SUCCESS
+    BorrowStatus.DIBATALKAN -> ChipTone.NEUTRAL
+}
+
 @Composable
-private fun DetailLine(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
 }
