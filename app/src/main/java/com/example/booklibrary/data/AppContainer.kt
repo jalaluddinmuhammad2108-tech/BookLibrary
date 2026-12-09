@@ -2,6 +2,7 @@ package com.example.booklibrary.data
 
 import android.content.Context
 import com.example.booklibrary.data.local.AppDatabase
+import com.example.booklibrary.data.local.CoverSeeder
 import com.example.booklibrary.data.local.CoverStorage
 import com.example.booklibrary.data.repository.AuthRepository
 import com.example.booklibrary.data.repository.BookRepository
@@ -38,8 +39,10 @@ object AppContainer {
     fun init(context: Context) {
         if (::database.isInitialized) return
 
-        database = AppDatabase.create(context)
-        coverStorage = CoverStorage(context.applicationContext)
+        val appContext = context.applicationContext
+
+        database = AppDatabase.create(appContext)
+        coverStorage = CoverStorage(appContext)
         bookRepository = BookRepository(
             database = database,
             dao = database.bookDao(),
@@ -66,9 +69,9 @@ object AppContainer {
             userDao = database.userDao(),
             borrowingDao = database.borrowingDao()
         )
-
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             bookRepository.seedIfEmpty()
+            CoverSeeder.install(appContext, database.bookDao())
             authRepository.seedDefaultAccounts()
         }
     }

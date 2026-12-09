@@ -34,6 +34,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
 
     companion object {
+
+        private const val SEED_DIR = "database"
+        private const val SEED_FILE = "booklibrary_seed.db"
+
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE books ADD COLUMN coverPath TEXT")
@@ -97,6 +101,7 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
+
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE books ADD COLUMN publisher TEXT")
@@ -106,19 +111,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(
-                context.applicationContext,
+        fun create(context: Context): AppDatabase {
+            val appContext = context.applicationContext
+
+            val builder = Room.databaseBuilder(
+                appContext,
                 AppDatabase::class.java,
                 "booklibrary.db"
+            ).addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6
             )
-                .addMigrations(
-                    MIGRATION_1_2,
-                    MIGRATION_2_3,
-                    MIGRATION_3_4,
-                    MIGRATION_4_5,
-                    MIGRATION_5_6
-                )
-                .build()
+
+            val hasSeed = appContext.assets.list(SEED_DIR)?.contains(SEED_FILE) == true
+            if (hasSeed) {
+                builder.createFromAsset("$SEED_DIR/$SEED_FILE")
+            }
+
+            return builder.build()
+        }
     }
 }

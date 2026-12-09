@@ -20,6 +20,9 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE id = :id")
     suspend fun getById(id: Int): BookEntity?
 
+    @Query("SELECT * FROM books")
+    suspend fun getAll(): List<BookEntity>
+
     @Query("SELECT COUNT(*) FROM books")
     suspend fun count(): Int
 

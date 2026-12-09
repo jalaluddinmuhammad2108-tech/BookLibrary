@@ -59,6 +59,31 @@ Aplikasi ini dikembangkan menggunakan Kotlin dan Jetpack Compose dengan arsitekt
 2. Pindahkan APK ke perangkat Android.
 3. Buka file APK dan izinkan instalasi dari sumber yang diperlukan.
 4. Selesaikan instalasi, kemudian jalankan BookLibrary.
+5. Gunakan salah satu akun demo untuk login.
+
+## Akun Demo Login
+
+Gunakan akun berikut untuk mencoba aplikasi BookLibrary.
+
+### 1. Akun Mahasiswa
+
+| Keterangan | Informasi     |
+|---|---------------|
+| Role | Mahasiswa     |
+| NIM / Username | `[mahasiswa]` |
+| Password | `[123456]`    |
+
+### 2. Akun Petugas
+
+| Keterangan | Informasi    |
+|---|--------------|
+| Role | Petugas      |
+| Username | `[Petugas]`  |
+| Password | `[admin123]` |
+
+**Catatan:** Akun di atas merupakan akun demonstrasi. Jika ingin membuat akun baru, bisa membuat di halaman login dan beralih ke register.
+
 
 ## Repository
-https://github.com/jalaluddinmuhammad2108-tech/BookLibrary
+
+[BookLibrary – GitHub](https://github.com/jalaluddinmuhammad2108-tech/BookLibrary)
